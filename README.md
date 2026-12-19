@@ -67,4 +67,5 @@ Nushell starts in this order, and the order matters:
 
 - **CI** (`.github/workflows/check.yml`): runs `install.nu` on Linux, macOS and Windows, then parse-checks every Nushell file.
 - **`nu_scripts` fork:** `sync_nu_scripts_fork.yml` fast-forwards `myty/nu_scripts` from upstream daily. It needs a repository secret, `NU_SCRIPTS_FORK_TOKEN`: a fine-grained PAT with Contents read/write on `myty/nu_scripts` only.
-- **Dependabot:** bumps the submodule and GitHub Actions versions weekly.
+- **Dependabot:** checks the submodule daily and GitHub Actions versions weekly. Verified Dependabot PRs for these updates are set to auto-merge with a squash commit after the required checks pass.
+- **Auto-merge setup:** in the dotfiles repository settings, enable auto-merge and protect `main` with the required status checks `nu-check (ubuntu-latest)`, `nu-check (macos-latest)`, and `nu-check (windows-latest)`. Apply the rule to administrators too. The workflow fails closed without these settings; after changing them, rerun a failed Dependabot auto-merge workflow. No fork settings changes are required.
