@@ -21,3 +21,9 @@ Use this guide when setting up these dotfiles on a machine or diagnosing and imp
 2. Preserve unrelated settings and private values. Make the smallest change that fixes the problem or implements the agreed improvement. Ask before removing or replacing existing customizations, changing symlinks, installing tools, or running maintenance commands with side effects.
 3. Parse-check changed Nushell files with absolute paths using the command in `AGENTS.md`. Check actual startup in a new interactive Nushell: on Unix, the PTY command in `AGENTS.md` can be used; on Windows, use an interactive terminal. Confirm the reported symptom is fixed, relevant tools and PATH resolve as intended, and optional missing tools do not break startup. Do not invoke `up` just to test it; inspect its definition and report any behavior that could not be verified safely.
 4. Report changes, checks and any remaining failures or manual steps without exposing secrets.
+
+### Generated mise warning
+
+If startup reports `from csv --no-infer` as deprecated in `vendor/autoload/mise.nu`, check `nu --version` and `mise --version`. Nushell 0.118 made string fields the default, but mise may still generate the old flag. `nushell/autoload.nu` removes it on 0.118+ from both cached and newly generated mise scripts; 0.117 keeps it.
+
+Confirm the live `~/.config/dotfiles` link targets the checkout containing the fix and that `$nu.env-path` sources its `nushell/env.nu`. Open a new interactive shell to trigger refresh. If the link points elsewhere, do not assume editing this checkout or rerunning the installer changes the live shell; agree on how to update the active checkout or link first. Avoid sharing the generated script or local rc: either may contain private environment values.

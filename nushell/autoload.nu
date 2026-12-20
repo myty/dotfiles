@@ -16,6 +16,18 @@ def is-stale [script: path, binary: path]: nothing -> bool {
     (ls ($binary | path expand) | get 0.modified) > (ls $script | get 0.modified)
 }
 
+# Nushell 0.118 defaults to strings; earlier versions need mise's --no-infer.
+def mise-compatible-activation [nu_version: record]: string -> string {
+    let input = $in
+    let legacy = "from csv --noheaders --no-infer | rename 'op' 'name' 'value'"
+    let modern = "from csv --noheaders | rename 'op' 'name' 'value'"
+    if $nu_version.major > 0 or $nu_version.minor >= 118 {
+        $input | str replace --all $legacy $modern
+    } else {
+        $input | str replace --all $modern $legacy
+    }
+}
+
 # mise copies the current PATH into its script and restores that copy at
 # startup, so a script generated before a PATH entry was added (e.g. in
 # ~/.nushellrc) silently drops it. mise leaves its own tool directories out of
@@ -78,6 +90,16 @@ export def refresh-autoload []: nothing -> nothing {
         )
         if $stale {
             ^$binary ...$generator.args | save --force $script
+        }
+    }
+
+    let mise_script = ($autoload_dir | path join "mise.nu")
+    if ($mise_script | path exists) {
+        let current = (open --raw $mise_script)
+        let nu_version = (version)
+        let compatible = ($current | mise-compatible-activation $nu_version)
+        if $current != $compatible {
+            $compatible | save --force --raw $mise_script
         }
     }
 
