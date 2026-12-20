@@ -13,7 +13,7 @@ Cross-platform dotfiles for [Nushell](https://www.nushell.sh) on macOS, Linux an
 
 ## Prerequisites
 
-[Nushell](https://www.nushell.sh/book/installation.html) and [mise](https://mise.jdx.dev/getting-started.html). After `nu install.nu`, run `mise install` to get the shell tools (starship, zoxide, carapace, fzf). Run it inside this repo to also install the runtimes in `mise.toml`. Tools that aren't installed are skipped, so the config works without them.
+Install [Nushell](https://www.nushell.sh/book/installation.html) 0.117 or newer and [mise](https://mise.jdx.dev/getting-started.html). On Windows, creating symlinks requires developer mode or an elevated shell.
 
 ## Install
 
@@ -21,16 +21,21 @@ Cross-platform dotfiles for [Nushell](https://www.nushell.sh) on macOS, Linux an
 git clone https://github.com/myty/dotfiles
 cd dotfiles
 nu install.nu
+mise install
 ```
 
-`install.nu` is safe to re-run. It:
+Run the installer from the checkout root: it links the current directory. Before installing, check whether `~/.config/dotfiles` or `~/.config/mise/conf.d/dotfiles.toml` already exists. The installer leaves existing paths in place; it does not switch them to this checkout.
+
+`mise install` in this directory installs the shell tools and the repo's dev runtimes. Missing shell tools are skipped at startup.
+
+The installer can be re-run. It:
 
 1. Symlinks the repo to `~/.config/dotfiles`. Windows needs developer mode or an elevated shell.
 2. Appends `source` lines to Nushell's `env.nu` and `config.nu`, if they're missing.
 3. Symlinks `mise/shell-tools.toml` into `~/.config/mise/conf.d/`, which mise merges into its global config so the shell tools work from any directory.
 4. Seeds `~/.nushellrc` from `examples/.nushellrc.example`, if it doesn't exist.
 
-Open a new shell afterwards.
+Open a new Nushell afterwards. Run `nu --version`, `mise --version`, and `which starship zoxide carapace fzf` to check the installation. `mise which starship` can locate a mise-installed binary even before it is on `PATH`.
 
 ## How it loads
 
@@ -41,6 +46,8 @@ Nushell starts in this order, and the order matters:
 3. Nushell's vendor autoload directory loads the generated scripts alphabetically: `carapace`, `mise`, `starship`, `zoxide`, then `zz-path-priority`.
 
 `nushell/autoload.nu` writes the generated scripts. It regenerates one only when that tool's binary is newer than the cached script, so shell startup stays fast. The `zz-` prefix makes the PATH script sort after mise's, so its hook runs last.
+
+On Nushell 0.118 and newer, the cached mise activation script is also adjusted to remove its deprecated CSV `--no-infer` flag. Earlier Nushell versions retain the flag to preserve string values.
 
 ## Layout
 
@@ -56,6 +63,8 @@ Nushell starts in this order, and the order matters:
 | `nushell/path-priority.nu` | The PATH ordering logic and its `pre_prompt` hook |
 | `nushell/nu_scripts` | Submodule of the `myty/nu_scripts` fork (not loaded by default) |
 | `examples/.nushellrc.example` | Template for `~/.nushellrc` |
+| `docs/nushell-setup.md` | Machine setup and troubleshooting guide |
+| `tests/` | Nushell behavior checks |
 
 ## Customize
 
@@ -63,9 +72,18 @@ Nushell starts in this order, and the order matters:
 - **Machine-specific shell config:** create `nushell/local.nu`. It's gitignored and loaded last by `config.nu`.
 - **Check PATH order:** `$env.PATH | first 10` should list mise paths, then Homebrew's.
 
+## Troubleshooting
+
+- **Changes do not appear:** inspect `ls -l ~/.config/dotfiles` and confirm the link points to the checkout you edited. Re-running the installer does not replace an existing link. Open a new shell after changes.
+- **Startup warning in `vendor/autoload/mise.nu`:** `mise activate nu` generates that file; it is not `~/.nushellrc`. On Nushell 0.118+, this repo removes the deprecated `from csv --no-infer` flag on startup, including from an existing cached script. If the warning persists, check that the active `~/.config/dotfiles` points to a checkout containing this fix and that its `env.nu` is sourced.
+- **A tool is missing or reports “No version is set for shim”:** run `mise install` from the repo and verify the `~/.config/mise/conf.d/dotfiles.toml` link. Shell tools must be configured globally, not only in the repo's `mise.toml`.
+- **Find the files Nushell actually loads:** inspect `$nu.env-path`, `$nu.config-path`, and `($nu.data-dir | path join vendor autoload)`. `nu -c` does not exercise interactive startup; open a new interactive shell to check it.
+
+For machine setup and deeper diagnosis, see [docs/nushell-setup.md](docs/nushell-setup.md). Local configuration can contain secrets; review it before sharing logs or excerpts.
+
 ## Maintenance
 
-- **CI** (`.github/workflows/check.yml`): runs `install.nu` on Linux, macOS and Windows, then parse-checks every Nushell file.
+- **CI** (`.github/workflows/check.yml`): runs `install.nu` on Linux, macOS and Windows, parse-checks Nushell files, and runs the behavior checks in `tests/`.
 - **`nu_scripts` fork:** `sync_nu_scripts_fork.yml` fast-forwards `myty/nu_scripts` from upstream daily. It needs a repository secret, `NU_SCRIPTS_FORK_TOKEN`: a fine-grained PAT with Contents read/write on `myty/nu_scripts` only.
 - **Dependabot:** checks the submodule daily and GitHub Actions versions weekly. Verified Dependabot PRs for these updates are set to auto-merge with a squash commit after the required checks pass.
 - **Auto-merge setup:** in the dotfiles repository settings, enable auto-merge and protect `main` with the required status checks `nu-check (ubuntu-latest)`, `nu-check (macos-latest)`, and `nu-check (windows-latest)`. Apply the rule to administrators too. The workflow fails closed without these settings; after changing them, rerun a failed Dependabot auto-merge workflow. No fork settings changes are required.

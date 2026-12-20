@@ -36,3 +36,6 @@ jobs:
       - name: Test PATH-priority hook
         shell: nu {0}
         run: nu -n tests/path-priority.nu
+      - name: Test mise activation compatibility
+        shell: nu {0}
+        run: nu -n tests/mise-activation.nu
