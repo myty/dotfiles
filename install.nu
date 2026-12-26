@@ -4,6 +4,9 @@
 let home = if $nu.os-info.name == "windows" { $env.USERPROFILE } else { $env.HOME }
 let link = ($home | path join ".config" "dotfiles")
 
+^git submodule update --init --recursive
+^git config --local submodule.recurse true
+
 def link-to [link: path, target: path, --directory] {
   if ($link | path exists) { return }
 

@@ -39,3 +39,6 @@ jobs:
       - name: Test mise activation compatibility
         shell: nu {0}
         run: nu -n tests/mise-activation.nu
+      - name: Test installer submodule setup
+        shell: nu {0}
+        run: nu -n tests/install-submodule.nu
