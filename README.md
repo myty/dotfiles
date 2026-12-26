@@ -30,10 +30,11 @@ Run the installer from the checkout root: it links the current directory. Before
 
 The installer can be re-run. It:
 
-1. Symlinks the repo to `~/.config/dotfiles`. Windows needs developer mode or an elevated shell.
-2. Appends `source` lines to Nushell's `env.nu` and `config.nu`, if they're missing.
-3. Symlinks `mise/shell-tools.toml` into `~/.config/mise/conf.d/`, which mise merges into its global config so the shell tools work from any directory.
-4. Seeds `~/.nushellrc` from `examples/.nushellrc.example`, if it doesn't exist.
+1. Initializes submodules at the commits pinned by this repo and enables recursive submodule updates for future pulls in this checkout only.
+2. Symlinks the repo to `~/.config/dotfiles`. Windows needs developer mode or an elevated shell.
+3. Appends `source` lines to Nushell's `env.nu` and `config.nu`, if they're missing.
+4. Symlinks `mise/shell-tools.toml` into `~/.config/mise/conf.d/`, which mise merges into its global config so the shell tools work from any directory.
+5. Seeds `~/.nushellrc` from `examples/.nushellrc.example`, if it doesn't exist.
 
 Open a new Nushell afterwards. Run `nu --version`, `mise --version`, and `which starship zoxide carapace fzf` to check the installation. `mise which starship` can locate a mise-installed binary even before it is on `PATH`.
 
@@ -75,6 +76,7 @@ On Nushell 0.118 and newer, the cached mise activation script is also adjusted t
 ## Troubleshooting
 
 - **Changes do not appear:** inspect `ls -l ~/.config/dotfiles` and confirm the link points to the checkout you edited. Re-running the installer does not replace an existing link. Open a new shell after changes.
+- **Submodule is out of sync:** run `git submodule update --init --recursive` from the repo root. The installer configures future pulls to update initialized submodules automatically.
 - **Startup warning in `vendor/autoload/mise.nu`:** `mise activate nu` generates that file; it is not `~/.nushellrc`. On Nushell 0.118+, this repo removes the deprecated `from csv --no-infer` flag on startup, including from an existing cached script. If the warning persists, check that the active `~/.config/dotfiles` points to a checkout containing this fix and that its `env.nu` is sourced.
 - **A tool is missing or reports “No version is set for shim”:** run `mise install` from the repo and verify the `~/.config/mise/conf.d/dotfiles.toml` link. Shell tools must be configured globally, not only in the repo's `mise.toml`.
 - **Find the files Nushell actually loads:** inspect `$nu.env-path`, `$nu.config-path`, and `($nu.data-dir | path join vendor autoload)`. `nu -c` does not exercise interactive startup; open a new interactive shell to check it.
