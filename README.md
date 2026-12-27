@@ -9,7 +9,7 @@ Cross-platform dotfiles for [Nushell](https://www.nushell.sh) on macOS, Linux an
 - **Tool versions:** `mise/shell-tools.toml` provides the shell tools globally, and `mise.toml` pins the dev runtimes for this repo.
 - **PATH order:** mise tools first, then Homebrew, then everything else, kept that way even when mise or an installer rewrites `PATH`.
 - **History:** SQLite-backed, 100k entries.
-- **Aliases and commands:** `cls`, `gp`, `gam` (amend without editing), `gpr` (pull with rebase).
+- **Aliases and commands:** `cls`, `gp`, `gam` (amend without editing), `gpr` (pull with rebase), `up` (update installed tools).
 
 ## Prerequisites
 
@@ -85,6 +85,7 @@ For machine setup and deeper diagnosis, see [docs/nushell-setup.md](docs/nushell
 
 ## Maintenance
 
+- **`up`:** updates available Homebrew packages, mise tools, GitHub CLI extensions, global skills, and Copilot and Claude plugins. Homebrew upgrades skip confirmation; mise pruning is previewed and requires confirmation. Run it as your normal user; commands that need elevation may still prompt or fail.
 - **CI** (`.github/workflows/check.yml`): runs `install.nu` on Linux, macOS and Windows, parse-checks Nushell files, and runs the behavior checks in `tests/`.
 - **`nu_scripts` fork:** `sync_nu_scripts_fork.yml` fast-forwards `myty/nu_scripts` from upstream daily. It needs a repository secret, `NU_SCRIPTS_FORK_TOKEN`: a fine-grained PAT with Contents read/write on `myty/nu_scripts` only.
 - **Dependabot:** checks the submodule daily and GitHub Actions versions weekly. Verified Dependabot PRs for these updates are set to auto-merge with a squash commit after the required checks pass.
