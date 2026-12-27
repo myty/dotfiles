@@ -46,9 +46,13 @@ def up [] {
     {name: 'mise prune', tool: mise, run: {|| mise prune -y }}
   ]
 
-  # Ctrl+C reaches us as the interrupted tool's exit code: killed by SIGINT, or a
-  # conventional 130 (Windows: STATUS_CONTROL_C_EXIT).
+  # `try` also catches Ctrl+C. It arrives as the interrupted tool's exit code (killed by
+  # SIGINT, a conventional 130, or Windows' STATUS_CONTROL_C_EXIT), or as Nushell's own
+  # error, which has no exit code, when no tool was running.
   let interrupted_exit_codes = [-2 130 -1073741510]
+  let is_interrupt = {|error|
+    $error.exit_code? in $interrupted_exit_codes or $error.msg == 'Operation interrupted'
+  }
   mut failed = []
 
   for step in $steps {
@@ -62,11 +66,11 @@ def up [] {
 
     let error = (try { do $step.run; null } catch {|e| $e })
     if $error == null { continue }
-    if $error.exit_code? in $interrupted_exit_codes {
+    if (do $is_interrupt $error) {
       error make --unspanned {msg: $'up interrupted during ($step.name)'}
     }
 
-    print --stderr $'($step.name) failed: ($error.msg)'
+    print --stderr $"($step.name) failed:\n($error.rendered)"
     $failed = ($failed | append $step.name)
   }
 
