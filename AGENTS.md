@@ -6,13 +6,17 @@ When setting up these dotfiles on a machine or diagnosing startup or its `~/.nus
 
 Before diagnosing the running shell, inspect the `~/.config/dotfiles` link: it may point to a different checkout. `install.nu` leaves existing paths in place and does not switch the link. Do not replace links or edit a different checkout without approval.
 
+For plan-only requests, present the plan without changing files or executing it unless the user authorizes implementation.
+
 ## Verify
 
 - Parse-check with absolute paths: `nu -c 'nu-check --debug /abs/path/file.nu'`. Run from a script file, `nu-check` resolves relative paths against the script's directory, not the working directory.
-- `config.nu` and `env.nu` source through `~/.config/dotfiles`, a symlink that `install.nu` creates. A fresh environment needs `nu install.nu` before the parse check passes. CI does this.
-- `nu -c` skips `config.nu` and autoload scripts. Check startup behaviour in an interactive shell (`script -q /dev/null nu -e '...'` gives a pty).
-- Run `nu -n tests/path-priority.nu` and `nu -n tests/mise-activation.nu` for the relevant startup behavior; CI runs both on Linux, macOS and Windows.
+- `config.nu` and `env.nu` source through `~/.config/dotfiles`. A fresh environment needs that link for parse checks; use an isolated checkout and home or get approval before running `nu install.nu`, which changes home configuration, links, submodules and repository config. CI runs it on an ephemeral runner.
+- `nu -c` skips `config.nu` and autoload scripts. Check startup in an interactive shell: on macOS use `script -q /dev/null nu -e '...'`; with GNU `script` on Linux use `script -q -e -c "nu -e '...'" /dev/null`; on Windows use an interactive terminal.
+- Run `nu -n tests/path-priority.nu` and `nu -n tests/mise-activation.nu` for relevant startup behavior, and `nu -n tests/install-submodule.nu` for installer changes. CI runs all three on Linux, macOS and Windows.
 - Inspect `$nu.env-path`, `$nu.config-path` and `$nu.data-dir` rather than assuming OS-specific config or autoload paths.
+- When diagnosing a tool installation, check the executable path and version in an interactive Nushell; a Homebrew installation may not be the one on `PATH`.
+- Keep `up` in `nushell/commands.nu`. Verify without running real maintenance; invoke it with fully isolated stubs only when authorized. Do not retry denied tests without explicit approval.
 
 ## Nushell constraints
 
@@ -35,6 +39,8 @@ Every change must work on macOS, Linux and Windows. Branch on `$nu.os-info.name`
 - Commits use Conventional Commits.
 - Commit email is `myty@users.noreply.github.com`, set by an `includeIf` for `~/dev/github/myty/`. GitHub rejects pushes that expose another email.
 - Pushing needs the `myty` GitHub identity. A parent `~/dev/github/myty/mise.toml` sets `GH_TOKEN`; outside an activated shell, run `mise x -- git push`.
+- Use a feature branch for changes to protected `main`. Check PR commits for DCO sign-off before pushing; get the user's approval before signing off on their behalf.
+- After merging an amended PR, compare local `main` with `origin/main` and get approval before replacing divergent local history.
 
 ## Don't edit
 

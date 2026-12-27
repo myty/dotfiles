@@ -10,7 +10,7 @@ def dadjoke [] {
   http get https://icanhazdadjoke.com --headers [Accept text/plain]
 }
 
-# Update installed tools; preview and confirm before pruning mise versions.
+# Update installed tools and prune unused mise versions.
 def up [] {
   if not (which brew | is-empty) {
     brew update
@@ -45,10 +45,6 @@ def up [] {
 
   if not (which mise | is-empty) {
     mise reshim
-    mise prune --dry-run
-    let answer = (input 'Prune unused mise versions? [y/N] ' | str trim | str lowercase)
-    if $answer in ['y' 'yes'] {
-      mise prune -y
-    }
+    mise prune -y
   }
 }
