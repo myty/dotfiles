@@ -29,8 +29,16 @@ def up [] {
     }}
     {name: 'Claude plugins', tool: claude, run: {||
       claude plugin marketplace update
-      let plugins = (claude plugin list --json | from json)
-      for plugin in ($plugins | where {|p| $p.enabled and not ($p.id | str ends-with '@builtin') }) {
+      # The list has one entry per project a plugin is installed in, but an update
+      # only sees the current directory, so repeating it per entry does nothing more.
+      let plugins = (
+        claude plugin list --json
+        | from json
+        | where {|p| $p.enabled and not ($p.id | str ends-with '@builtin') }
+        | select id scope
+        | uniq
+      )
+      for plugin in $plugins {
         claude plugin update $plugin.id --scope $plugin.scope
       }
     }}
