@@ -3,6 +3,8 @@ name: Check
 on:
   push:
   pull_request:
+  schedule:
+    - cron: '17 10 * * 1'
 
 jobs:
   nu-check:
