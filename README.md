@@ -42,11 +42,11 @@ Open a new Nushell afterwards. Run `nu --version`, `mise --version`, and `which 
 
 Nushell starts in this order, and the order matters:
 
-1. `nushell/env.nu` generates tool init scripts (below), then sources `~/.nushellrc`.
+1. `nushell/env.nu` sources `~/.nushellrc`, then refreshes tool init scripts (below).
 2. `nushell/config.nu` sets options, then sources `aliases.nu`, `commands.nu` and an optional `local.nu`.
 3. Nushell's vendor autoload directory loads the generated scripts alphabetically: `carapace`, `mise`, `starship`, `zoxide`, then `zz-path-priority`.
 
-`nushell/autoload.nu` writes the generated scripts. It regenerates one only when that tool's binary is newer than the cached script, so shell startup stays fast. The `zz-` prefix makes the PATH script sort after mise's, so its hook runs last.
+`nushell/autoload.nu` writes the generated scripts. It regenerates one when missing or when its tool binary is newer; for mise, an outermost shell can also trigger a refresh when non-mise PATH entries are missing from the cache. The `zz-` prefix makes the PATH script sort after mise's, so its hook runs last.
 
 On Nushell 0.118 and newer, the cached mise activation script is also adjusted to remove its deprecated CSV `--no-infer` flag. Earlier Nushell versions retain the flag to preserve string values.
 
@@ -85,8 +85,8 @@ For machine setup and deeper diagnosis, see [docs/nushell-setup.md](docs/nushell
 
 ## Maintenance
 
-- **`up`:** updates available Homebrew packages, mise tools, GitHub CLI extensions, global skills, and Copilot and Claude plugins. Homebrew upgrades skip confirmation; mise pruning is previewed and requires confirmation. Run it as your normal user; commands that need elevation may still prompt or fail.
-- **CI** (`.github/workflows/check.yml`): runs `install.nu` on Linux, macOS and Windows, parse-checks Nushell files, and runs the behavior checks in `tests/`.
+- **`up`:** updates available Homebrew packages, mise tools, GitHub CLI extensions, global skills, and Copilot and Claude plugins. Homebrew upgrades and mise pruning run without confirmation. Pruning can remove versions referenced only through environment variables or command-line requests. Run it as your normal user; commands that need elevation may still prompt or fail.
+- **CI** (`.github/workflows/check.yml`): runs `install.nu` on Linux, macOS and Windows with current Nushell and the 0.117 minimum, parse-checks Nushell files, and runs the behavior checks in `tests/`.
 - **`nu_scripts` fork:** `sync_nu_scripts_fork.yml` fast-forwards `myty/nu_scripts` from upstream daily. It needs a repository secret, `NU_SCRIPTS_FORK_TOKEN`: a fine-grained PAT with Contents read/write on `myty/nu_scripts` only.
 - **Dependabot:** checks the submodule daily and GitHub Actions versions weekly. Verified Dependabot PRs for these updates are set to auto-merge with a squash commit after the required checks pass.
 - **Auto-merge setup:** in the dotfiles repository settings, enable auto-merge and protect `main` with the required status checks `nu-check (ubuntu-latest)`, `nu-check (macos-latest)`, and `nu-check (windows-latest)`. Apply the rule to administrators too. The workflow fails closed without these settings; after changing them, rerun a failed Dependabot auto-merge workflow. No fork settings changes are required.
